@@ -44,6 +44,9 @@ main.lua               Isaac API glue: perception, input override, overlay
 planner.lua            Pure planning core, no game API, unit-testable
 tests/planner_test.lua Plain-Lua tests for the planner
 metadata.xml           Mod metadata
+docs/ARCHITECTURE.md   Design, cost function, config reference, known limitations
+docs/TESTING.md        In-game test checklist (PT-BR)
+TODO.md                Next steps (PT-BR)
 ```
 
 ## Install

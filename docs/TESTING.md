@@ -1,0 +1,83 @@
+# Guia de teste no jogo (PT-BR)
+
+Passo a passo pra validar o mod no Isaac. Siga em ordem e anote os resultados
+no modelo de relatório do final.
+
+## 1. Preparação (uma vez só)
+
+1. **Ligar o console de debug**
+   Abra `Documents\My Games\Binding of Isaac Repentance\options.ini` e deixe:
+   ```
+   EnableDebugConsole=1
+   ```
+2. **Ligar a pasta do projeto na pasta de mods** (cmd como administrador):
+   ```
+   mklink /J "<Steam>\steamapps\common\The Binding of Isaac Rebirth\mods\autododge" "D:\dev\Bindingofisaac\autododge"
+   ```
+   Assim toda alteração no código já vale no jogo, sem copiar arquivos.
+3. Abra o jogo, vá em **Mods**, ative **Auto Dodge**, e comece uma run.
+4. Se aparecer erro, o detalhe está em
+   `Documents\My Games\Binding of Isaac Repentance\log.txt` (procure por `autododge` ou `Error`).
+
+Comandos úteis no console (abre com `'`):
+
+| Comando | Faz |
+|---------|-----|
+| `luamod autododge` | Recarrega o mod sem fechar o jogo |
+| `debug 3` | Vida infinita (pra observar sem morrer) |
+| `spawn <id>` | Cria entidade (ex.: `spawn 14`) |
+
+## 2. Teste de carregamento
+
+- [ ] Mod carrega sem erro no `log.txt`
+- [ ] Texto `AutoDodge: OFF` aparece no canto superior esquerdo
+- [ ] `X` alterna para `AutoDodge: ON`
+- [ ] Com ON, `V` mostra o overlay (números em volta do player)
+
+Se o mod não carregar, quase certamente é um nome da API que não existe nesta
+versão. Copie a linha do erro do `log.txt` — é isso que eu preciso.
+
+## 3. Calibração de velocidade
+
+1. Ligue o mod (`X`) e o overlay (`V`), sala vazia.
+2. Ande em linha reta por 2–3 segundos.
+3. Leia o texto embaixo do player: `idle danger 0.00 vel A/B`
+   - `A` = velocidade medida, `B` = velocidade que o mod prevê.
+- [ ] Anote `A` e `B`. Se forem diferentes, eu ajusto `SPEED_SCALE` (= `4.5 × A / B`).
+
+## 4. Cenários
+
+Use `debug 3` antes. Para cada cenário, marque se o comportamento esperado aconteceu.
+
+| # | Como montar | Esperado | OK? |
+|---|-------------|----------|-----|
+| 1 | Sala vazia, ande livremente | Mod nunca interfere (overlay mostra `idle`) | [ ] |
+| 2 | Encoste numa parede sem inimigos | Player fica parado, não é empurrado | [ ] |
+| 3 | `spawn 14` (Pooter, atira) e fique parado | Desvia pro lado das balas, não pra trás | [ ] |
+| 4 | Pooter atirando, ande na direção da bala | Mod assume e desvia; solta quando seguro | [ ] |
+| 5 | Dois Pooters em lados opostos | Desvia mesmo assim (não fica travado no meio) | [ ] |
+| 6 | `spawn 10` (Gaper, persegue) | Mantém distância sem tremer | [ ] |
+| 7 | `spawn 20` (Monstro, pula) | Sai da área onde ele vai cair | [ ] |
+| 8 | Tiros perto de uma **porta aberta** | Não entra na porta sozinho | [ ] |
+| 9 | Ande de propósito pra porta (sem tiros) | Entra normalmente | [ ] |
+| 10 | Tiros perto de **pedestal de item** ou **item de loja/devil deal** | Não pega o item sozinho | [ ] |
+| 11 | Sala com **buracos**, sem voo, sob tiro | Não cai no buraco | [ ] |
+| 12 | Mesma sala, com voo (ex.: item de voo) | Pode passar por cima do buraco | [ ] |
+| 13 | Inimigo com laser (Brimstone/laser) | Sai da linha do laser | [ ] |
+| 14 | Co-op (2 controles), se possível | Cada player desvia sozinho | [ ] |
+
+## 5. O que me mandar
+
+Copie e preencha:
+
+```
+Versão do jogo: Repentance / Repentance+
+Erros do log.txt: (colar ou "nenhum")
+Calibração: vel A = ___ / B = ___
+Cenários que falharam: #__, #__
+Detalhe de cada falha: (o que aconteceu, print do overlay se possível)
+Sensação geral: (muito agressivo? tarde demais? treme?)
+```
+
+O print do overlay é o mais valioso: os números mostram por que o mod escolheu
+aquela direção, então dá pra ajustar o parâmetro certo.
