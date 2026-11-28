@@ -46,6 +46,7 @@ tests/planner_test.lua Plain-Lua tests for the planner
 metadata.xml           Mod metadata
 docs/ARCHITECTURE.md   Design, cost function, config reference, known limitations
 docs/TESTING.md        In-game test checklist (PT-BR)
+docs/DEVLOG.md         Development log and handoff notes (PT-BR)
 TODO.md                Next steps (PT-BR)
 ```
 

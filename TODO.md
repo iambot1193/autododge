@@ -1,5 +1,7 @@
 # Próximos passos (PT-BR)
 
+Contexto completo e histórico: `docs/DEVLOG.md`.
+
 ## Você
 
 1. [ ] Fazer a preparação e rodar o checklist de `docs/TESTING.md`
