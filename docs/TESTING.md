@@ -6,18 +6,18 @@ no modelo de relatório do final.
 ## 1. Preparação (uma vez só)
 
 1. **Ligar o console de debug**
-   Abra `Documents\My Games\Binding of Isaac Repentance\options.ini` e deixe:
+   Com o jogo fechado, abra `Documents\My Games\Binding of Isaac Repentance+\options.ini` e deixe:
    ```
    EnableDebugConsole=1
    ```
-2. **Ligar a pasta do projeto na pasta de mods** (cmd como administrador):
+2. **Ligar a pasta do projeto na pasta de mods** (já feito nesta máquina, conferido em 2026-12-07; cmd como administrador):
    ```
    mklink /J "<Steam>\steamapps\common\The Binding of Isaac Rebirth\mods\autododge" "D:\dev\Bindingofisaac\autododge"
    ```
    Assim toda alteração no código já vale no jogo, sem copiar arquivos.
 3. Abra o jogo, vá em **Mods**, ative **Auto Dodge**, e comece uma run.
 4. Se aparecer erro, o detalhe está em
-   `Documents\My Games\Binding of Isaac Repentance\log.txt` (procure por `autododge` ou `Error`).
+   `Documents\My Games\Binding of Isaac Repentance+\log.txt` (procure por `autododge` ou `Error`).
 
 Comandos úteis no console (abre com `'`):
 
@@ -43,7 +43,7 @@ versão. Copie a linha do erro do `log.txt` — é isso que eu preciso.
 2. Ande em linha reta por 2–3 segundos.
 3. Leia o texto embaixo do player: `idle danger 0.00 vel A/B`
    - `A` = velocidade medida, `B` = velocidade que o mod prevê.
-- [ ] Anote `A` e `B`. Se forem diferentes, eu ajusto `SPEED_SCALE` (= `4.5 × A / B`).
+- [ ] Com `MoveSpeed` 1.0, `A` deve ficar perto de 8.7 e `B` em 4.5. A diferença é proposital (ver `DEVLOG.md`): não iguale os dois.
 
 ## 4. Cenários
 

@@ -20,6 +20,7 @@ Planner.config = {
     forbiddenCost = 100, -- walking deeper into a door/item zone the player isn't heading for
     intentWeight = 0.6,  -- preference for the direction the player is pressing
     idleMoveCost = 0.1,  -- with no input, small bias toward standing still
+    switchWeight = 0.3,  -- cost of reversing the current dodge (anti-jitter; half for a 90 degree turn)
     intentAlign = 0.9,   -- dot() above this means "the player is heading there"
     engageDanger = 0.3,  -- start overriding input once the player's own path is this dangerous
     releaseDanger = 0.1, -- ...and stop only when it drops below this (hysteresis)
@@ -133,6 +134,10 @@ function Planner.evaluate(world, dx, dy, cfg)
     elseif moving then
         cost = cost + cfg.idleMoveCost
     end
+    local last = world.lastDir
+    if last then
+        cost = cost + (1 - (dx * last.x + dy * last.y)) * 0.5 * cfg.switchWeight
+    end
 
     return cost, danger, block > 0
 end
@@ -144,6 +149,7 @@ end
 --   forbidden = {{x, y, r}, ...}          doors, pedestals, trapdoors
 --   blocked   = function(x, y) -> bool    terrain / room bounds
 --   intent    = {x, y} unit vector, or nil when no movement input
+--   lastDir   = {x, y} direction of the dodge in progress, or nil
 -- }
 -- Returns {candidates = {...}, best = candidate, intent = candidate}.
 function Planner.plan(world, cfg)

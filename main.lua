@@ -6,15 +6,18 @@ local Planner = include("planner")
 local TOGGLE_KEY = Keyboard.KEY_X
 local DEBUG_KEY = Keyboard.KEY_V
 
--- px per update frame at MoveSpeed 1.0. Calibration knob: the debug overlay
--- prints measured vs predicted speed ("vel a/b"); adjust until they match.
+-- Planning speed, px per update at MoveSpeed 1.0. Deliberately below the measured top
+-- speed (8.7): the planner has no acceleration model, and 8.7 got hit more in selftest.lua.
 local SPEED_SCALE = 4.5
+-- Players move twice their Velocity per update; projectiles and NPCs move 1x (also measured).
+local PLAYER_VELOCITY_SCALE = 2
 local LASER_HALF_WIDTH = 18
 local SLAM_RADIUS = 60 -- jumping/stomping enemy landing zone
 local DOOR_RADIUS = 30
 local TRAPDOOR_RADIUS = 30
 local PICKUP_RADIUS = 25
 local OVERLAY_RADIUS = 40
+local LOG_INTERVAL = 15 -- updates between log.txt samples while the overlay is on
 
 -- Effects that hurt where they stand (telegraphs, shadows). Value = radius.
 local HAZARD_EFFECTS = {
@@ -26,12 +29,15 @@ local FORBIDDEN_EFFECTS = {
     [EffectVariant.HEAVEN_LIGHT_DOOR] = 30,
 }
 
+local AUTOTEST = false -- true: run selftest.lua as soon as a run starts (takes over the player)
+
 local game = Game()
 local enabled = false
 local debugOverlay = false
 local bypassInput = false -- true while we read the player's real input
 local players = {}        -- GetPtrHash(player) -> {state, plan, dir, position, ...}
 local lastThreats = {}
+local autotest = nil      -- selftest.lua instance when AUTOTEST is on
 
 local function isPlayerOwned(entity)
     local t = entity.SpawnerType
@@ -45,6 +51,15 @@ end
 
 local function addZone(list, pos, r)
     list[#list + 1] = { x = pos.X, y = pos.Y, r = r }
+end
+
+-- Jumping enemies (e.g. Monstro) have no collision in the air but still land on
+-- the player. Other collision-less NPCs are harmless or hidden.
+local function canHurt(npc)
+    return npc.EntityCollisionClass ~= EntityCollisionClass.ENTCOLL_NONE
+        or npc.State == NpcState.STATE_MOVE
+        or npc.State == NpcState.STATE_JUMP
+        or npc.State == NpcState.STATE_STOMP
 end
 
 local function collectHazards(room)
@@ -87,7 +102,7 @@ local function collectHazards(room)
             local npc = e:ToNPC()
             if npc and npc:IsActiveEnemy(false)
                 and not npc:HasEntityFlags(EntityFlag.FLAG_FRIENDLY)
-                and npc.EntityCollisionClass ~= EntityCollisionClass.ENTCOLL_NONE then
+                and canHurt(npc) then
                 if npc.State == NpcState.STATE_JUMP or npc.State == NpcState.STATE_STOMP then
                     -- Airborne: velocity is erratic, treat the spot as the landing zone.
                     addCircle(threats, npc.Position, still, math.max(npc.Size, SLAM_RADIUS))
@@ -108,7 +123,7 @@ local function collectHazards(room)
     -- ponytail: full grid scan every update (~450 cells max); cache per room if it shows up in profiling.
     for i = 0, room:GetGridSize() - 1 do
         local g = room:GetGridEntity(i)
-        if g and g:GetType() == GridEntityType.GRIDENTITY_TRAPDOOR then
+        if g and g:GetType() == GridEntityType.GRID_TRAPDOOR then
             addZone(forbidden, g.Position, TRAPDOOR_RADIUS)
         end
     end
@@ -133,6 +148,9 @@ end
 
 -- The player's real movement input as a unit vector, or nil when idle.
 local function readIntent(player)
+    if autotest then
+        return autotest.intent
+    end
     local c = player.ControllerIndex
     bypassInput = true
     local x = Input.GetActionValue(ButtonAction.ACTION_RIGHT, c) - Input.GetActionValue(ButtonAction.ACTION_LEFT, c)
@@ -145,7 +163,19 @@ local function readIntent(player)
     return { x = x / len, y = y / len }
 end
 
+-- Test telemetry: greppable "[AutoDodge]" lines in the game's log.txt.
+local function logState(label, index, entry, threatCount, segmentCount)
+    Isaac.DebugString(string.format(
+        "[AutoDodge] %s p%d %s danger=%.2f best=%.2f vel=%.2f/%.2f input=%s threats=%d lasers=%d",
+        label, index, entry.dir and "DODGE" or "idle", entry.plan.intent.danger, entry.plan.best.danger,
+        entry.velocity, entry.speed, (entry.plan.intent.dx ~= 0 or entry.plan.intent.dy ~= 0) and "yes" or "no",
+        threatCount, segmentCount))
+end
+
 function mod:onUpdate()
+    if autotest then
+        autotest.update()
+    end
     if not enabled then
         return
     end
@@ -171,15 +201,20 @@ function mod:onUpdate()
             threats = threats,
             segments = segments,
             forbidden = forbidden,
-            blocked = terrainCheck(room, player:CanFly()),
+            blocked = terrainCheck(room, player.CanFly),
             intent = readIntent(player),
+            lastDir = entry.dir,
         }
 
         entry.plan = Planner.plan(world)
         entry.dir = Planner.decide(entry.plan, entry.state)
         entry.position = player.Position
         entry.speed = speed
-        entry.velocity = player.Velocity:Length()
+        entry.velocity = player.Velocity:Length() * PLAYER_VELOCITY_SCALE
+
+        if debugOverlay and game:GetFrameCount() % LOG_INTERVAL == 0 then
+            logState("state", i, entry, #threats, #segments)
+        end
     end
 end
 
@@ -241,7 +276,7 @@ function mod:onInputAction(entity, hook, action)
 
     local player = entity:ToPlayer()
     local entry = player and players[GetPtrHash(player)]
-    local dir = entry and entry.dir
+    local dir = entry and entry.dir or (player and autotest and autotest.intent)
     if not dir then
         return nil
     end
@@ -265,6 +300,36 @@ function mod:onInputAction(entity, hook, action)
     return value > 0
 end
 
+-- Logs what hit the player while testing; never changes the damage.
+function mod:onPlayerDamage(entity, amount, _, source)
+    if autotest then
+        autotest.hits = autotest.hits + 1
+    end
+    local entry = players[GetPtrHash(entity)]
+    if enabled and debugOverlay and entry and entry.plan then
+        Isaac.DebugString(string.format("[AutoDodge] HIT amount=%.1f source=%d.%d %s danger=%.2f best=%.2f",
+            amount, source and source.Type or -1, source and source.Variant or -1,
+            entry.dir and "DODGE" or "idle", entry.plan.intent.danger, entry.plan.best.danger))
+    end
+end
+
+if AUTOTEST then
+    autotest = include("selftest")({
+        collect = collectHazards,
+        setEnabled = function(on)
+            enabled, debugOverlay, players = on, on, {}
+        end,
+        tune = function(speedScale, switchWeight)
+            SPEED_SCALE, Planner.config.switchWeight = speedScale, switchWeight
+        end,
+        getDir = function(player)
+            local entry = players[GetPtrHash(player)]
+            return entry and entry.dir
+        end,
+    })
+end
+
+mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, mod.onPlayerDamage, EntityType.ENTITY_PLAYER)
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, mod.onUpdate)
 mod:AddCallback(ModCallbacks.MC_POST_RENDER, mod.onRender)
 mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, mod.onInputAction)

@@ -13,8 +13,9 @@ Contexto completo e histórico: `docs/DEVLOG.md`.
 
 ## Eu (depois do seu relatório)
 
-1. [ ] Corrigir nomes da API que falharem no jogo
-2. [ ] Calibrar `SPEED_SCALE` com os valores `vel A/B`
+1. [x] Corrigir nomes da API (`CanFly`, `GRID_TRAPDOOR`); falta confirmar lasers no jogo
+2. [x] Calibrar `SPEED_SCALE` (4.5, por comparação no jogo) e reduzir o tremor (`switchWeight`)
+   - [ ] Opcional: modelar a aceleração do player no planner
 3. [ ] Ajustar `Planner.config` conforme as falhas dos cenários
 4. [ ] Roadmap (ver `README.md`), em ordem:
    - Trajetórias especiais de projéteis (`ProjectileFlags`) e altura

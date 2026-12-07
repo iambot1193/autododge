@@ -119,6 +119,7 @@ action are untouched.
 | `forbiddenCost` | 100 | Cost of walking into a door/item zone by accident |
 | `intentWeight` | 0.6 | Preference for the player's input direction |
 | `idleMoveCost` | 0.1 | Bias toward standing still when there's no input |
+| `switchWeight` | 0.3 | Cost of reversing a dodge in progress (anti-jitter) |
 | `intentAlign` | 0.9 | Dot product that counts as "heading there" |
 | `engageDanger` | 0.3 | Danger that starts a dodge |
 | `releaseDanger` | 0.1 | Danger that ends a dodge |
@@ -128,7 +129,7 @@ action are untouched.
 
 | Constant | Default | Meaning |
 |----------|---------|---------|
-| `SPEED_SCALE` | 4.5 | px/frame at `MoveSpeed` 1.0 — **needs in-game calibration** |
+| `SPEED_SCALE` | 4.5 | planning speed, px/update at `MoveSpeed` 1.0; below the real 8.7 on purpose (no acceleration model) |
 | `LASER_HALF_WIDTH` | 18 | Beam half width |
 | `SLAM_RADIUS` | 60 | Minimum landing zone of jumping enemies |
 | `DOOR_RADIUS` / `TRAPDOOR_RADIUS` / `PICKUP_RADIUS` | 30 / 30 / 25 | Forbidden zone sizes |
@@ -144,5 +145,5 @@ action are untouched.
 - Ground hazards (spikes, fires, creep, red poop) are not hazards yet.
 - Enemy velocity is extrapolated linearly; chasers and dashers change course.
 - The full grid is scanned for trapdoors every update.
-- The `SPEED_SCALE` and a few API names (`EffectVariant.HEAVEN_LIGHT_DOOR`,
-  `EntityPickup:IsShopItem`, `LaserVariant.LIGHT_RING`) are still unverified in-game.
+- Laser end points (`EntityLaser:GetEndPoint`) and trapdoor detection
+  (`GridEntity:GetType`) are still unverified in-game.

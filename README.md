@@ -43,6 +43,7 @@ walls, and can't tell whether the destination is safe.
 main.lua               Isaac API glue: perception, input override, overlay
 planner.lua            Pure planning core, no game API, unit-testable
 tests/planner_test.lua Plain-Lua tests for the planner
+selftest.lua           In-game self-test, off unless AUTOTEST = true in main.lua
 metadata.xml           Mod metadata
 docs/ARCHITECTURE.md   Design, cost function, config reference, known limitations
 docs/TESTING.md        In-game test checklist (PT-BR)
@@ -67,8 +68,9 @@ lua tests/planner_test.lua
 ## Tuning
 
 Knobs live in `Planner.config` (planner) and at the top of `main.lua`.
-`SPEED_SCALE` converts `MoveSpeed` into pixels per frame: with the overlay on,
-compare the measured and predicted speed (`vel a/b`) and adjust until they match.
+`SPEED_SCALE` is the planning speed in pixels per update. It is deliberately lower
+than the real top speed (8.7), which performed worse in `selftest.lua`; compare
+settings there (`TUNING`) before changing it.
 
 ## Roadmap
 

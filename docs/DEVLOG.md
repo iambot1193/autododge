@@ -2,12 +2,12 @@
 
 Registro do que foi feito, por quê, e como retomar. Atualize a cada sessão.
 
-## Estado atual (2026-11-27)
+## Estado atual (2026-12-07)
 
 - **Versão:** 2.0 (`metadata.xml`)
 - **Commits:** `d227538` planner + overlay · `d196cf8` docs
 - **Testes do planner:** 9/9 passando (Lua 5.4.6)
-- **Testado no jogo:** **ainda não.** Próximo passo depende disso.
+- **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (5 cenários). Falta teste manual dos demais.
 - **GitHub:** só repo local (branch `main`). Sem remoto, sem licença.
 
 ## Histórico
@@ -40,16 +40,53 @@ Feito:
 - Toggle no render; overlay de debug no `V`.
 - Docs: `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `TODO.md`.
 
+### Sessão 2 (2026-12-07) — conferência da API sem abrir o jogo
+Constantes do `main.lua` comparadas com `resources/scripts/enums.lua` do jogo;
+métodos comparados com o uso em outros mods instalados.
+
+- Corrigido: `player:CanFly()` → `player.CanFly` (é campo; a chamada daria erro em todo update com o mod ligado).
+- Corrigido: `GridEntityType.GRIDENTITY_TRAPDOOR` → `GRID_TRAPDOOR` (era `nil`; alçapões nunca viravam zona proibida).
+- Confirmados: demais constantes, `IsShopItem`, `RenderScaledText`.
+- Sem uso em outros mods para comparar: `GetEndPoint`, `GetGridCollisionAtPos`, `IsPositionInRoom`, `include`.
+- Jogo instalado usa a pasta `Repentance+`; caminhos do `TESTING.md` corrigidos.
+
+### Sessão 2 — autoteste no jogo (`selftest.lua`)
+Anda de parede a parede medindo velocidade e roda cada cenário (15 s) com o mod ON e OFF.
+Ativar: `AUTOTEST = true` no `main.lua` e iniciar uma run (ele assume o controle do player). Resultado: linhas `[AutoDodge] TEST` no `log.txt`.
+
+Achados:
+- Player anda ~2x o `Velocity` por update; projéteis e NPCs, ~1x. Velocidade máxima real: 8.7 px/update.
+- Monstro no ar fica com `ENTCOLL_NONE` e era descartado; agora conta nos estados MOVE, JUMP e STOMP.
+
+Ajuste (acertos somados, 5 rodadas de 15 s por cenário, mod ON):
+
+| `SPEED_SCALE` / `switchWeight` | Dois Pooters | Pooter andando | Gaper | Inversões no Gaper (média) |
+|---|---|---|---|---|
+| 8.7 / 0 | 2 | 3 | 3 | 23 |
+| 8.7 / 0.1 | 1 | 2 | 0 | 0 |
+| 8.7 / 0.3 | 0 | 5 | 0 | 0 |
+| **4.5 / 0.3** (escolhido) | 0 | 0 | 0 | 2 |
+
+- `switchWeight` (novo): custo por inverter um desvio em andamento. Remove quase todo o tremor.
+- Usar a velocidade real (8.7) piorou. Hipótese: o planner não modela aceleração e conta com uma velocidade que o player ainda não tem. Não subir sem modelar inércia.
+- As repetições do Gaper saem quase idênticas, então valem menos que 5 amostras independentes.
+
+Regressão final (1 rodada de 15 s cada), acertos ON / OFF: Pooter 0/10, dois Pooters 0/11, Pooter andando 0/5, Gaper 0/14, Monstro 0/6.
+
+Comparar ajustes: além de `AUTOTEST`, pôr `TUNING = true` no `selftest.lua` e editar `TUNE`.
+
 ## Verificado vs. não verificado
 
 | Item | Status |
 |------|--------|
 | Lógica do planner (9 cenários) | Verificado por testes |
 | Sintaxe do `main.lua` | Verificado (`loadfile`) |
-| Nomes da API: `EffectVariant.HEAVEN_LIGHT_DOOR`, `EntityPickup:IsShopItem`, `LaserVariant.LIGHT_RING`, `Isaac.RenderScaledText`, `GridEntity:GetType` | **Não verificado** — se faltar algum, o mod quebra ao carregar |
-| `SPEED_SCALE = 4.5` | **Chute** — calibrar com overlay |
+| Constantes (enums) do `main.lua`, `IsShopItem`, `RenderScaledText` | Verificado contra os arquivos do jogo e outros mods (sessão 2) |
+| `GetGridCollisionAtPos`, `IsPositionInRoom` | Rodaram no jogo sem erro |
+| `GridEntity:GetType`, `GetEndPoint` (lasers) | **Não verificado**: nenhum alçapão ou laser no autoteste |
+| `SPEED_SCALE = 4.5` | Escolhido por comparação no jogo (velocidade máxima real: 8.7) |
 | Valores de `Planner.config` | **Chute razoável** — ajustar com os cenários |
-| `include("planner")` carregando o módulo | **Não verificado** no jogo |
+| `include("planner")` carregando o módulo | Verificado no jogo |
 
 ## Ambiente
 

@@ -76,6 +76,20 @@ tests["laser beam: moves off the beam"] = function()
     assert(math.abs(plan.best.dy) > 0.5 and plan.best.danger < plan.intent.danger)
 end
 
+tests["dodge in progress: keeps its side on a tie, but not into a door"] = function()
+    for _, side in ipairs({ -1, 1 }) do
+        local plan = Planner.plan(world({ threats = { bulletFromLeft() }, lastDir = { x = 0, y = side } }))
+        assert(plan.best.dy * side > 0.3, "should keep going, dy=" .. plan.best.dy)
+    end
+    local plan = Planner.plan(world({
+        threats = { bulletFromLeft() },
+        forbidden = { { x = 0, y = -60, r = 30 } },
+        lastDir = { x = 0, y = -1 },
+    }))
+    assert(plan.best.cost < Planner.config.forbiddenCost, "must not enter the door zone")
+    assert(plan.best.danger < 0.05, "chosen path should be safe")
+end
+
 local failed = 0
 for name, fn in pairs(tests) do
     local ok, err = pcall(fn)
