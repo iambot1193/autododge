@@ -19,8 +19,8 @@ Contexto completo e histórico: `docs/DEVLOG.md`.
 3. [ ] Ajustar `Planner.config` conforme as falhas dos cenários
 4. [ ] Roadmap (ver `README.md`), em ordem:
    - Trajetórias especiais de projéteis (`ProjectileFlags`) e altura
-   - Lasers giratórios/circulares e aviso de carga dos outros inimigos (Vis comum já feito)
-   - Perigos de chão: spikes, fogo, creep
+   - Lasers giratórios/circulares e feixe do Vis Versa (curva?) e chefes com laser
+   - Perigos de chão: spikes, fogo, creep (creep já acerta no teste do Vis Fatty)
    - i-frames e personagens especiais
 
 ## Rodar os testes do planner

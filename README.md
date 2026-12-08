@@ -76,7 +76,7 @@ settings there (`MODE = "tune"`) before changing it.
 
 - Projectile trajectories beyond straight lines (`ProjectileFlags`: curving,
   sine, boomerang, orbiting, accelerating) and arc height for falling shots
-- Rotating and circular lasers, charge-up telegraphs beyond the plain Vis
+- Rotating and circular lasers, Vis Versa beams, boss laser telegraphs
 - Ground hazards: spikes, fires, creep, red poop
 - Player i-frames and special characters (The Forgotten, Tainted Lazarus)
 - Per-room caching of grid scans

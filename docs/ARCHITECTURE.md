@@ -145,5 +145,6 @@ action are untouched.
 - Ground hazards (spikes, fires, creep, red poop) are not hazards yet.
 - Enemy velocity is extrapolated linearly; chasers and dashers change course.
 - The full grid is scanned for trapdoors every update.
-- Laser wind-up is only recognised for the plain Vis; other laser enemies are
-  seen once the beam exists, which is usually too late.
+- Laser wind-up is only recognised for Vis, Double Vis, Scarred Double Vis and
+  Brimstone Head; other beams are seen once they exist, which is usually too late.
+- Beams are modelled as straight lines; Vis Versa still hits from off the line.

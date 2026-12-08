@@ -63,6 +63,48 @@ local function canHurt(npc)
         or npc.State == NpcState.STATE_STOMP
 end
 
+-- Beams that are being charged but don't exist yet, about 27-30 updates ahead
+-- (measured by selftest.lua). Vis types aim along V1; value = number of beams.
+-- ponytail: only measured enemies; run MODE = "lasers" before adding another.
+local VIS_BEAMS = {
+    [EntityType.ENTITY_VIS] = { [0] = 1, [1] = 2, [3] = 4 }, -- Vis, Double Vis, Scarred Double Vis
+    -- Vis Versa is left out: same wind-up, but it hits players well off the straight line.
+}
+local SHOOT_DIRS = {
+    ShootLeft = { -1, 0 }, ShootRight = { 1, 0 }, ShootUp = { 0, -1 }, ShootDown = { 0, 1 },
+}
+
+local function addWindup(segments, npc)
+    if npc:HasEntityFlags(EntityFlag.FLAG_FRIENDLY) then
+        return
+    end
+    local x, y = npc.Position.X, npc.Position.Y
+    local function beam(dx, dy)
+        segments[#segments + 1] = {
+            ax = x, ay = y, bx = x + dx * LASER_REACH, by = y + dy * LASER_REACH, r = LASER_HALF_WIDTH,
+        }
+    end
+
+    local variants = VIS_BEAMS[npc.Type]
+    local beams = variants and variants[npc.Variant]
+    if beams and npc.State == NpcState.STATE_ATTACK2 then
+        local dx, dy = npc.V1.X, npc.V1.Y
+        beam(dx, dy)
+        if beams >= 2 then
+            beam(-dx, -dy)
+        end
+        if beams >= 4 then
+            beam(-dy, dx)
+            beam(dy, -dx)
+        end
+    elseif npc.Type == EntityType.ENTITY_BRIMSTONE_HEAD and npc.State == NpcState.STATE_ATTACK then
+        local dir = SHOOT_DIRS[npc:GetSprite():GetAnimation()]
+        if dir then
+            beam(dir[1], dir[2])
+        end
+    end
+end
+
 local function collectHazards(room)
     local threats, segments, forbidden = {}, {}, {}
     local still = Vector(0, 0)
@@ -101,18 +143,12 @@ local function collectHazards(room)
             end
         else
             local npc = e:ToNPC()
+            if npc then
+                addWindup(segments, npc)
+            end
             if npc and npc:IsActiveEnemy(false)
                 and not npc:HasEntityFlags(EntityFlag.FLAG_FRIENDLY)
                 and canHurt(npc) then
-                -- Vis aims along V1 about 28 updates before its beam exists (measured by selftest.lua).
-                -- ponytail: plain Vis only; other laser enemies need their own wind-up measured.
-                if npc.Type == EntityType.ENTITY_VIS and npc.Variant == 0 and npc.State == NpcState.STATE_ATTACK2 then
-                    segments[#segments + 1] = {
-                        ax = npc.Position.X, ay = npc.Position.Y,
-                        bx = npc.Position.X + npc.V1.X * LASER_REACH, by = npc.Position.Y + npc.V1.Y * LASER_REACH,
-                        r = LASER_HALF_WIDTH,
-                    }
-                end
                 if npc.State == NpcState.STATE_JUMP or npc.State == NpcState.STATE_STOMP then
                     -- Airborne: velocity is erratic, treat the spot as the landing zone.
                     addCircle(threats, npc.Position, still, math.max(npc.Size, SLAM_RADIUS))

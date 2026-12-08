@@ -2,7 +2,7 @@
 
 Registro do que foi feito, por quê, e como retomar. Atualize a cada sessão.
 
-## Estado atual (2026-12-07)
+## Estado atual (2026-12-08)
 
 - **Versão:** 2.0 (`metadata.xml`)
 - **Commits:** `d227538` planner + overlay · `d196cf8` docs
@@ -86,8 +86,23 @@ Comparar ajustes: além de `AUTOTEST`, pôr `MODE = "tune"` no `selftest.lua` e 
 | Buracos | 0, 0, 0 | 11 | Fileira de buracos de um lado |
 | Buracos com voo | 0, 0, 0 | 10 | Passou por cima dos buracos nas 3 |
 
-- Vis: `STATE_ATTACK2` com a direção em `V1` começa ~28 updates antes do laser. Agora isso já conta como ameaça. Só o Vis comum (variante 0); os outros inimigos de laser não foram medidos.
+- Vis: `STATE_ATTACK2` com a direção em `V1` começa ~28 updates antes do laser. Agora isso já conta como ameaça. Outros inimigos de laser: ver sessão 3.
 - Buraco criado por `Isaac.GridSpawn` nasce com colisão 0; o autoteste define `CollisionClass` e confere a contagem (`pits=`).
+
+### Sessão 3 (2026-12-08) — outros lasers (`MODE = "lasers"`)
+Acertos por rodada de 15 s:
+
+| Inimigo | ON antes (1 rodada) | ON depois (3 rodadas) | OFF | Aviso |
+|---------|---------------------|-----------------------|-----|-------|
+| Double Vis | 2 | 0, 0, 0 | 10 | `STATE_ATTACK2`, `V1` e o oposto, 30 updates |
+| Scarred Double Vis | 3 | 2, 0, 0 | 10 | Igual, com 4 feixes em cruz |
+| Brimstone Head | 1 | 0, 0, 0 | 5 | `STATE_ATTACK`, direção na animação (`ShootLeft`...), 27 updates |
+| Vis Versa | 4 | 6, 6, 4 (regra removida) | 8 | Igual ao Vis |
+| Vis Fatty | 2 | 4, 1, 2 (nada mudou) | 13 | Não atira laser |
+
+- Vis Versa: o feixe sai na direção de `V1`, mas acerta o player mesmo longe da linha reta. Hipótese, não confirmada: feixe teleguiado. Próximo passo: ler os pontos reais do laser (`EntityLaser:GetSamples`).
+- Vis Fatty: 5 dos 7 acertos vieram do efeito 1000.22 (creep), que o mod ainda não vê; os outros 2, do contato com 886.1.
+- Regressão depois da mudança: 0 acertos com o mod ON nos modos `basic` e `extra`.
 
 ## Verificado vs. não verificado
 

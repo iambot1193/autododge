@@ -27,20 +27,29 @@ end
 -- trapdoor/item: pits below leave the target side as the easy way out, so the control
 -- run (avoidance off) should touch it. pits-fly: both sides are pits, so it must cross.
 local EXTRA = {
-    { name = "vis-laser", spawns = { { EntityType.ENTITY_VIS, 160 } } },
+    { name = "vis-laser", trace = true, spawns = { { EntityType.ENTITY_VIS, 160 } } },
     { name = "trapdoor",  spawns = { { 14, 160 } }, trapdoor = { 0, -40 }, pits = PIT_FLOOR },
     { name = "item",      spawns = { { 14, 160 } }, item = { 0, -40 }, pits = PIT_FLOOR },
     { name = "pits",      spawns = { { 14, 160 } }, pits = PIT_ROW },
     { name = "pits-fly",  spawns = { { 14, 160 } }, pits = PIT_BOTH, fly = true },
 }
 local EXTRA_REPS = 3
+-- Laser enemies, {type, x offset, variant}. Logs state changes to find each wind-up.
+local LASERS = {
+    { name = "double-vis",     trace = true, spawns = { { EntityType.ENTITY_VIS, 160, 1 } } },
+    { name = "scarred-vis",    trace = true, spawns = { { EntityType.ENTITY_VIS, 160, 3 } } },
+    { name = "vis-versa",      trace = true, spawns = { { EntityType.ENTITY_VIS_VERSA, 160 } } },
+    { name = "vis-fatty",      trace = true, spawns = { { EntityType.ENTITY_VIS_FATTY, 160 } } },
+    { name = "brimstone-head", trace = true, spawns = { { EntityType.ENTITY_BRIMSTONE_HEAD, 160 } } },
+}
 local ITEM = CollectibleType.COLLECTIBLE_SAD_ONION
 local FLIGHT = CollectibleType.COLLECTIBLE_TRANSCENDENCE
 local SETUP_FRAME = 5 -- grid removal needs an update before new grid entities can spawn
 local TOUCH_RADIUS = 25
 
 -- "basic": SCENARIOS with the mod on and off. "extra": EXTRA, plus control runs with the
--- trapdoor/item avoidance off. "tune": compares planner settings listed in TUNE.
+-- trapdoor/item avoidance off. "lasers": LASERS, like "basic" with repeats.
+-- "tune": compares planner settings listed in TUNE.
 local MODE = "basic"
 local TUNE = {
     scenarios = { ["two-pooters"] = true, ["pooter-walk"] = true, gaper = true },
@@ -76,9 +85,13 @@ local function buildJobs()
             end
         end
     else
-        for _, s in ipairs(SCENARIOS) do
-            jobs[#jobs + 1] = { s = s, on = true }
-            jobs[#jobs + 1] = { s = s, on = false }
+        for rep = 1, MODE == "lasers" and EXTRA_REPS or 1 do
+            for _, s in ipairs(MODE == "lasers" and LASERS or SCENARIOS) do
+                jobs[#jobs + 1] = { s = s, on = true }
+                if rep == 1 then
+                    jobs[#jobs + 1] = { s = s, on = false }
+                end
+            end
         end
     end
     return jobs
@@ -95,7 +108,7 @@ return function(ctx)
     local heading, sinceTurn, stalled, laps, lastPos = 1, 0, 0, 0, nil
     local sum, count = 0, 0
     local home, stage, stats, touching, lastDir
-    local visKey
+    local traced = {} -- last logged state per NPC
     local gridCells, target = {}, nil -- spawned grid cells; position the player must avoid
     local tracked, ratios = {}, {} -- real movement per update vs reported Velocity, by kind
 
@@ -121,22 +134,22 @@ return function(ctx)
             local npc = e:ToNPC()
             if e.Type == EntityType.ENTITY_LASER and e.FrameCount <= 1 then
                 local laser = e:ToLaser()
-                log("LASER f=%d age=%d variant=%d angle=%.0f timeout=%d hits=%d",
-                    frame, e.FrameCount, e.Variant, laser.AngleDegrees, laser.Timeout, T.hits)
+                log("LASER f=%d age=%d from=%d.%d variant=%d angle=%.0f timeout=%d hits=%d",
+                    frame, e.FrameCount, e.SpawnerType, e.SpawnerVariant, e.Variant, laser.AngleDegrees, laser.Timeout, T.hits)
             end
             if e.Type == EntityType.ENTITY_PROJECTILE then
                 track("projectile", e)
             elseif npc then
                 track("npc" .. e.Type, e)
-                if e.Type == EntityType.ENTITY_VIS and phase == "scenario" then
+                if phase == "scenario" and jobs[index].s.trace then
                     local sprite = e:GetSprite()
-                    local key = npc.State .. sprite:GetAnimation()
-                    if key ~= visKey then
-                        visKey = key
+                    local key, id = npc.State .. sprite:GetAnimation(), GetPtrHash(e)
+                    if key ~= traced[id] then
+                        traced[id] = key
                         local rel = player.Position - e.Position
-                        log("VIS f=%d state=%d anim=%s flipX=%s I1=%d I2=%d V1=%.1f,%.1f vel=%.1f player=%.0f,%.0f hits=%d",
-                            frame, npc.State, sprite:GetAnimation(), tostring(sprite.FlipX), npc.I1, npc.I2,
-                            npc.V1.X, npc.V1.Y, e.Velocity:Length(), rel.X, rel.Y, T.hits)
+                        log("NPC f=%d id=%d.%d state=%d anim=%s flipX=%s I1=%d I2=%d V1=%.1f,%.1f V2=%.1f,%.1f coll=%d player=%.0f,%.0f hits=%d",
+                            frame, e.Type, e.Variant, npc.State, sprite:GetAnimation(), tostring(sprite.FlipX), npc.I1, npc.I2,
+                            npc.V1.X, npc.V1.Y, npc.V2.X, npc.V2.Y, npc.EntityCollisionClass, rel.X, rel.Y, T.hits)
                     end
                 end
                 if e.Type == 20 and phase == "scenario" and frame % 3 == 0 then
@@ -229,7 +242,7 @@ return function(ctx)
         player.Position = center + Vector(0, ROW_OFFSET)
         player.Velocity = Vector(0, 0)
         for _, sp in ipairs(s.spawns) do
-            Isaac.Spawn(sp[1], 0, 0, center + Vector(sp[2], ROW_OFFSET), Vector(0, 0), nil)
+            Isaac.Spawn(sp[1], sp[3] or 0, 0, center + Vector(sp[2], ROW_OFFSET), Vector(0, 0), nil)
         end
         ctx.setEnabled(job.on)
         T.intent, T.hits, frame, touching, lastDir = nil, 0, 0, false, nil
