@@ -7,7 +7,7 @@ Registro do que foi feito, por quê, e como retomar. Atualize a cada sessão.
 - **Versão:** 2.0 (`metadata.xml`)
 - **Commits:** `d227538` planner + overlay · `d196cf8` docs
 - **Testes do planner:** 9/9 passando (Lua 5.4.6)
-- **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (5 cenários). Falta teste manual dos demais.
+- **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (10 cenários, sala inicial, `MoveSpeed` 1.0). Faltam porta, co-op e outros lasers.
 - **GitHub:** só repo local (branch `main`). Sem remoto, sem licença.
 
 ## Histórico
@@ -73,7 +73,21 @@ Ajuste (acertos somados, 5 rodadas de 15 s por cenário, mod ON):
 
 Regressão final (1 rodada de 15 s cada), acertos ON / OFF: Pooter 0/10, dois Pooters 0/11, Pooter andando 0/5, Gaper 0/14, Monstro 0/6.
 
-Comparar ajustes: além de `AUTOTEST`, pôr `TUNING = true` no `selftest.lua` e editar `TUNE`.
+Comparar ajustes: além de `AUTOTEST`, pôr `MODE = "tune"` no `selftest.lua` e editar `TUNE`.
+
+### Sessão 2 — cenários extras (`MODE = "extra"`)
+15 s por rodada; ON 3 vezes, OFF 1 vez. "Sem proteção" = mod ON com `forbiddenCost = 0`.
+
+| Cenário | Acertos ON | Acertos OFF | Observação |
+|---------|-----------|-------------|------------|
+| Laser (Vis) | 0, 0, 0 (antes: 2 a 3 por rodada) | 10 | |
+| Alçapão | 0, 0, 0 | 9 | Chegou a menos de 25 px: 0/3 com proteção, 2/3 sem |
+| Item | 0, 0, 0 | 9 | Pegou o item: 0/3 com proteção, 2/3 sem |
+| Buracos | 0, 0, 0 | 11 | Fileira de buracos de um lado |
+| Buracos com voo | 0, 0, 0 | 10 | Passou por cima dos buracos nas 3 |
+
+- Vis: `STATE_ATTACK2` com a direção em `V1` começa ~28 updates antes do laser. Agora isso já conta como ameaça. Só o Vis comum (variante 0); os outros inimigos de laser não foram medidos.
+- Buraco criado por `Isaac.GridSpawn` nasce com colisão 0; o autoteste define `CollisionClass` e confere a contagem (`pits=`).
 
 ## Verificado vs. não verificado
 
@@ -83,7 +97,7 @@ Comparar ajustes: além de `AUTOTEST`, pôr `TUNING = true` no `selftest.lua` e 
 | Sintaxe do `main.lua` | Verificado (`loadfile`) |
 | Constantes (enums) do `main.lua`, `IsShopItem`, `RenderScaledText` | Verificado contra os arquivos do jogo e outros mods (sessão 2) |
 | `GetGridCollisionAtPos`, `IsPositionInRoom` | Rodaram no jogo sem erro |
-| `GridEntity:GetType`, `GetEndPoint` (lasers) | **Não verificado**: nenhum alçapão ou laser no autoteste |
+| `GridEntity:GetType`, `GetEndPoint` (lasers) | Verificado no jogo (cenários extras) |
 | `SPEED_SCALE = 4.5` | Escolhido por comparação no jogo (velocidade máxima real: 8.7) |
 | Valores de `Planner.config` | **Chute razoável** — ajustar com os cenários |
 | `include("planner")` carregando o módulo | Verificado no jogo |

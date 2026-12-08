@@ -12,6 +12,7 @@ local SPEED_SCALE = 4.5
 -- Players move twice their Velocity per update; projectiles and NPCs move 1x (also measured).
 local PLAYER_VELOCITY_SCALE = 2
 local LASER_HALF_WIDTH = 18
+local LASER_REACH = 1200 -- longer than any room, for beams that have not been fired yet
 local SLAM_RADIUS = 60 -- jumping/stomping enemy landing zone
 local DOOR_RADIUS = 30
 local TRAPDOOR_RADIUS = 30
@@ -103,6 +104,15 @@ local function collectHazards(room)
             if npc and npc:IsActiveEnemy(false)
                 and not npc:HasEntityFlags(EntityFlag.FLAG_FRIENDLY)
                 and canHurt(npc) then
+                -- Vis aims along V1 about 28 updates before its beam exists (measured by selftest.lua).
+                -- ponytail: plain Vis only; other laser enemies need their own wind-up measured.
+                if npc.Type == EntityType.ENTITY_VIS and npc.Variant == 0 and npc.State == NpcState.STATE_ATTACK2 then
+                    segments[#segments + 1] = {
+                        ax = npc.Position.X, ay = npc.Position.Y,
+                        bx = npc.Position.X + npc.V1.X * LASER_REACH, by = npc.Position.Y + npc.V1.Y * LASER_REACH,
+                        r = LASER_HALF_WIDTH,
+                    }
+                end
                 if npc.State == NpcState.STATE_JUMP or npc.State == NpcState.STATE_STOMP then
                     -- Airborne: velocity is erratic, treat the spot as the landing zone.
                     addCircle(threats, npc.Position, still, math.max(npc.Size, SLAM_RADIUS))
@@ -314,6 +324,7 @@ function mod:onPlayerDamage(entity, amount, _, source)
 end
 
 if AUTOTEST then
+    local FORBIDDEN_COST = Planner.config.forbiddenCost
     autotest = include("selftest")({
         collect = collectHazards,
         setEnabled = function(on)
@@ -321,6 +332,9 @@ if AUTOTEST then
         end,
         tune = function(speedScale, switchWeight)
             SPEED_SCALE, Planner.config.switchWeight = speedScale, switchWeight
+        end,
+        setGuard = function(on) -- door/trapdoor/item avoidance, off only for control runs
+            Planner.config.forbiddenCost = on and FORBIDDEN_COST or 0
         end,
         getDir = function(player)
             local entry = players[GetPtrHash(player)]

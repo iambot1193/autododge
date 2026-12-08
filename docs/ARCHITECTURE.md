@@ -145,5 +145,5 @@ action are untouched.
 - Ground hazards (spikes, fires, creep, red poop) are not hazards yet.
 - Enemy velocity is extrapolated linearly; chasers and dashers change course.
 - The full grid is scanned for trapdoors every update.
-- Laser end points (`EntityLaser:GetEndPoint`) and trapdoor detection
-  (`GridEntity:GetType`) are still unverified in-game.
+- Laser wind-up is only recognised for the plain Vis; other laser enemies are
+  seen once the beam exists, which is usually too late.

@@ -13,13 +13,13 @@ Contexto completo e histórico: `docs/DEVLOG.md`.
 
 ## Eu (depois do seu relatório)
 
-1. [x] Corrigir nomes da API (`CanFly`, `GRID_TRAPDOOR`); falta confirmar lasers no jogo
+1. [x] Corrigir nomes da API (`CanFly`, `GRID_TRAPDOOR`)
 2. [x] Calibrar `SPEED_SCALE` (4.5, por comparação no jogo) e reduzir o tremor (`switchWeight`)
    - [ ] Opcional: modelar a aceleração do player no planner
 3. [ ] Ajustar `Planner.config` conforme as falhas dos cenários
 4. [ ] Roadmap (ver `README.md`), em ordem:
    - Trajetórias especiais de projéteis (`ProjectileFlags`) e altura
-   - Lasers giratórios/circulares e aviso de carga
+   - Lasers giratórios/circulares e aviso de carga dos outros inimigos (Vis comum já feito)
    - Perigos de chão: spikes, fogo, creep
    - i-frames e personagens especiais
 

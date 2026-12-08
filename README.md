@@ -70,13 +70,13 @@ lua tests/planner_test.lua
 Knobs live in `Planner.config` (planner) and at the top of `main.lua`.
 `SPEED_SCALE` is the planning speed in pixels per update. It is deliberately lower
 than the real top speed (8.7), which performed worse in `selftest.lua`; compare
-settings there (`TUNING`) before changing it.
+settings there (`MODE = "tune"`) before changing it.
 
 ## Roadmap
 
 - Projectile trajectories beyond straight lines (`ProjectileFlags`: curving,
   sine, boomerang, orbiting, accelerating) and arc height for falling shots
-- Rotating and circular lasers, laser charge-up telegraphs
+- Rotating and circular lasers, charge-up telegraphs beyond the plain Vis
 - Ground hazards: spikes, fires, creep, red poop
 - Player i-frames and special characters (The Forgotten, Tainted Lazarus)
 - Per-room caching of grid scans
