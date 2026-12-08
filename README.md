@@ -4,7 +4,9 @@ A Lua mod that steers the player away from projectiles, lasers, enemies and
 attack telegraphs, while leaving the player in control whenever their own
 movement is already safe.
 
-![Auto Dodge in a bullet storm](docs/media/demo.gif)
+![The same bullet storm side by side: mod off on the left, mod on on the right](docs/media/demo.gif)
+
+*Up to 60 bullets per second, same random sequence. Left: mod off, standing still. Right: mod on.*
 
 [Full demo video](docs/media/demo.mp4): four scenarios, each with the mod off, then on.
 
