@@ -8,7 +8,7 @@ movement is already safe.
 
 *Up to 60 bullets per second, same random sequence. Left: mod off, standing still. Right: mod on.*
 
-[Full demo video](docs/media/demo.mp4): four scenarios, each with the mod off, then on.
+[Watch the full demo in the browser](https://iambot1193.github.io/autododge/): four scenarios, each with the mod off, then on.
 
 ## Results
 
