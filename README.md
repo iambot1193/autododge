@@ -81,6 +81,7 @@ metadata.xml           Mod metadata
 docs/ARCHITECTURE.md   Design, cost function, config reference, known limitations
 docs/TESTING.md        In-game test checklist (PT-BR)
 docs/DEVLOG.md         Development log and handoff notes (PT-BR)
+docs/index.html        Page that plays the demo video (GitHub Pages)
 docs/media/            Demo video and GIF
 TODO.md                Next steps (PT-BR)
 ```

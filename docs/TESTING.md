@@ -43,6 +43,20 @@ uma run que possa perder. Resultado: linhas `[AutoDodge] TEST` no `log.txt`. Vol
 | `demo` | Sequência com legenda, para gravar vídeo |
 | `tune` | Compara ajustes do planner |
 
+### Gravar o vídeo
+
+1. Jogo em janela (`Fullscreen=0`) e sem pausar ao perder o foco (`PauseOnFocusLost=0`) no `options.ini`.
+2. `AUTOTEST = true` e `MODE = "demo"`; inicie uma run. O primeiro cenário começa uns 8 s depois de `TEST START` no `log.txt`.
+3. Assim que aparecer `TEST START`, grave só a janela do jogo, sem minimizar (troque o título pelo da sua versão):
+   ```
+   ffmpeg -f gdigrab -framerate 60 -draw_mouse 0 -t 89 -i "title=Binding of Isaac: Repentance+ v1.9.7.20" -c:v libx264 -preset ultrafast -crf 12 -pix_fmt yuv420p raw.mp4
+   ```
+4. Corte o início e converta para 1080p:
+   ```
+   ffmpeg -ss 8 -i raw.mp4 -vf "fps=30,scale=1920:1080:flags=neighbor" -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -map_metadata -1 -movflags +faststart docs/media/demo.mp4
+   ```
+5. Volte `AUTOTEST`, `MODE` e o `options.ini` ao normal. Atualize os acertos do vídeo no `README.md`.
+
 ## 2. Teste de carregamento
 
 - [ ] Mod carrega sem erro no `log.txt`

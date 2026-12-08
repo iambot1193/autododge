@@ -12,10 +12,14 @@ Contexto completo e histórico: `docs/DEVLOG.md`.
 2. [x] Calibrar `SPEED_SCALE` (4.5, por comparação no jogo) e reduzir o tremor (`switchWeight`)
    - [ ] Opcional: modelar a aceleração do player no planner
 3. [ ] Ajustar `Planner.config` conforme as falhas dos cenários
-4. [ ] Roadmap (ver `README.md`), em ordem:
+4. [x] Testes extremos, vídeo e publicação no GitHub
+5. [ ] Roadmap (ver `README.md`), em ordem:
+   - Creep no chão (causou 11 dos 13 acertos do Bloat)
+   - Monstro II: descobrir o ataque que o mod não vê (4 dos 6 acertos)
+   - Refazer o teste de porta: não saiu da sala nem sem a proteção
    - Trajetórias especiais de projéteis (`ProjectileFlags`) e altura
    - Lasers giratórios/circulares e feixe do Vis Versa (curva?) e chefes com laser
-   - Perigos de chão: spikes, fogo, creep (prioridade: causou 11 dos 13 acertos do Bloat)
+   - Perigos de chão: spikes, fogo
    - i-frames e personagens especiais
 
 ## Rodar os testes do planner

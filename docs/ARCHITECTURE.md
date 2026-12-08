@@ -103,6 +103,21 @@ action are untouched.
 - Text below the player: `DODGE`/`idle`, danger of the player's own path, `vel measured/predicted`.
 - Red `x`: where each threat is predicted to be at the end of the horizon.
 
+## Self-test (`selftest.lua`)
+
+Loaded only when `AUTOTEST = true`. `main.lua` passes it a small table of functions
+(`collect`, `setEnabled`, `tune`, `setGuard`, `getDir`) and calls back into it:
+
+- `update()` runs before planning on every update: it sets up the scenario, fires the
+  test's own bullets and measures the result.
+- `intent` replaces the player's input, so scripted walking goes through the same planner.
+- `hits` is incremented by the damage callback.
+- `render()` draws the caption in `demo` mode.
+
+`MODE` selects the scenario list; see [TESTING.md](TESTING.md). In `impossible` and `demo`
+the bullets come from a seeded generator, so on and off draw from the same random
+sequence. Aimed shots still follow the player, so the bullets are not identical.
+
 ## Configuration reference
 
 ### `Planner.config`

@@ -7,7 +7,9 @@ Registro do que foi feito, por quê, e como retomar. Atualize a cada sessão.
 - **Versão:** 2.0 (`metadata.xml`)
 - **Testes do planner:** 10/10 passando (Lua 5.4.6)
 - **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (sala inicial): básico, terreno, lasers, chefes, `MoveSpeed` 0.6 a 2.0, tempestade de balas e até 32 inimigos. Faltam co-op, itens de loja e lasers de chefes.
-- **GitHub:** `iambot1193/autododge`, licença MIT.
+- **GitHub:** https://github.com/iambot1193/autododge (público, licença MIT)
+- **Vídeo:** https://iambot1193.github.io/autododge/ (GitHub Pages, branch `main`, pasta `/docs`)
+- **Maior falha conhecida:** creep no chão, que o mod não vê.
 
 ## Histórico
 
@@ -150,6 +152,14 @@ Gravado com `ffmpeg` (`gdigrab`, só a janela do jogo). Arquivos em `docs/media/
 
 - Publicada a segunda tomada. Na primeira, o empurrão das balas jogava o player OFF pela porta (8 vezes em `reflex`) e a barra do chefe cobria a legenda; agora as portas fecham e o player começa perto do centro.
 - Acertos ON / OFF, tomada 1: `reflex` 3/29, `rings` 3/26, `storm-60` 5/10, `hell` 7/55. Tomada 2: 0/35, 3/34, 6/45, 12/48 (`storm-60` OFF ainda saiu da sala 2 vezes).
+- `demo.gif`: 7,5 s de `storm-60` da tomada 2, OFF e ON lado a lado. No fim do GIF, 44 acertos OFF e 4 ON.
+- Como regravar: `docs/TESTING.md`, seção "Gravar o vídeo".
+
+### Publicação
+- Os commits usam o email `noreply` do GitHub. Manter assim: `git config user.email` neste repositório.
+- O GitHub não toca o `.mp4` do repositório na própria página, só oferece download. Por isso `docs/index.html`, servido pelo GitHub Pages, tem o player, e o README aponta para ele.
+- Player dentro do README só funciona com arquivo enviado pelo editor do site do GitHub. Não foi feito; o GIF cobre esse papel.
+- Todo push na `main` atualiza o site. Tudo em `docs/` fica público nele.
 
 ## Verificado vs. não verificado
 
@@ -173,7 +183,6 @@ Gravado com `ffmpeg` (`gdigrab`, só a janela do jogo). Arquivos em `docs/media/
 ## Como retomar
 
 1. Ler `TODO.md` (o que falta) e este arquivo (contexto).
-2. Se já testou no jogo: colar o relatório do `docs/TESTING.md` e pedir:
-   > "continuando o autododge, segue o relatório de teste: ..."
-3. Se não testou: seguir `docs/TESTING.md` primeiro.
+2. Depois de mudar o código: rodar os testes do planner e o autoteste nos modos `basic` e `extra` (`docs/TESTING.md`). Com o mod ON, a última regressão deu 0 acertos nos dois.
+3. Para medir uma melhoria: comparar `extreme`, `impossible` e `limit` com as tabelas acima e do `README.md`.
 4. Ao fim de cada sessão, adicionar uma entrada em **Histórico** e atualizar **Estado atual**.
