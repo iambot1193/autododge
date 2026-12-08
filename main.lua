@@ -293,6 +293,9 @@ local function drawOverlay()
 end
 
 function mod:onRender()
+    if autotest then
+        autotest.render()
+    end
     -- Toggles live here: render runs at 60Hz, so IsButtonTriggered never misses a press.
     if Input.IsButtonTriggered(TOGGLE_KEY, 0) then
         enabled = not enabled
@@ -363,8 +366,8 @@ if AUTOTEST then
     local FORBIDDEN_COST = Planner.config.forbiddenCost
     autotest = include("selftest")({
         collect = collectHazards,
-        setEnabled = function(on)
-            enabled, debugOverlay, players = on, on, {}
+        setEnabled = function(on, hideOverlay)
+            enabled, debugOverlay, players = on, on and not hideOverlay, {}
         end,
         tune = function(speedScale, switchWeight)
             SPEED_SCALE, Planner.config.switchWeight = speedScale, switchWeight

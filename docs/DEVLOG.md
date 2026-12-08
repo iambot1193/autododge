@@ -5,10 +5,9 @@ Registro do que foi feito, por quê, e como retomar. Atualize a cada sessão.
 ## Estado atual (2026-12-08)
 
 - **Versão:** 2.0 (`metadata.xml`)
-- **Commits:** `d227538` planner + overlay · `d196cf8` docs
-- **Testes do planner:** 9/9 passando (Lua 5.4.6)
-- **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (10 cenários, sala inicial, `MoveSpeed` 1.0). Faltam porta, co-op e outros lasers.
-- **GitHub:** só repo local (branch `main`). Sem remoto, sem licença.
+- **Testes do planner:** 10/10 passando (Lua 5.4.6)
+- **Testado no jogo:** autoteste rodou no Repentance+ v1.9.7.20 (sala inicial): básico, terreno, lasers, chefes, `MoveSpeed` 0.6 a 2.0, tempestade de balas e até 32 inimigos. Faltam co-op, itens de loja e lasers de chefes.
+- **GitHub:** `iambot1193/autododge`, licença MIT.
 
 ## Histórico
 
@@ -104,11 +103,59 @@ Acertos por rodada de 15 s:
 - Vis Fatty: 5 dos 7 acertos vieram do efeito 1000.22 (creep), que o mod ainda não vê; os outros 2, do contato com 886.1.
 - Regressão depois da mudança: 0 acertos com o mod ON nos modos `basic` e `extra`.
 
+### Sessão 3 — teste extremo (`MODE = "extreme"`)
+Acertos em 15 s; ON 3 vezes, OFF 1 vez.
+
+| Cenário | ON | OFF |
+|---------|----|-----|
+| 6 Pooters | 1, 0, 0 | 4* |
+| 6 Pooters, `MoveSpeed` 0.6 | 0, 0, 0 | 3 |
+| 6 Pooters, `MoveSpeed` 2.0 | 0, 0, 0 | 4* |
+| 5 Gapers | 2, 0, 0 | 1* |
+| Grupo misto, andando | 1, 1, 3 | 5 |
+| Dois Monstros | 0, 1, 0 | 7* |
+| Monstro II | 2, 3, 1 | 9 |
+| Bloat | 9, 2, 2 | 9 |
+| Duke of Flies | 0, 0, 0 | 3 |
+| Porta aberta | 0, 0, 0 | 2 |
+
+\* O player saiu da sala no meio da rodada; não serve bem de comparação.
+
+- Bloat: 11 dos 13 acertos vieram do creep (efeito 1000.22), que o mod não vê.
+- Monstro II: em 4 dos 6 acertos o mod não via perigo. Suspeita, não confirmada: o laser dele.
+- Porta: não saiu da sala com a proteção nem sem ela, então o cenário não prova que a proteção funciona.
+
+### Sessão 3 — balas disparadas pelo teste (`MODE = "impossible"`)
+Mesma semente para ON e OFF, 3 sementes, invencibilidade após o dano cancelada. Tabela no `README.md`.
+Sem lentidão, com até 115 ameaças na tela. OFF é player parado; nenhum humano foi testado.
+
+### Sessão 3 — escada de inimigos (`MODE = "limit"`)
+Player no meio, cercado. Invencibilidade normal, que limita OFF a ~13 acertos em 15 s. "6+" = rodadas ON (de 3) com 6 ou mais acertos (3 corações).
+
+| Inimigos | Pooters ON | OFF | 6+ | Misto ON | OFF | 6+ |
+|----------|-----------|-----|----|----------|-----|----|
+| 4 | 0, 0, 0 | 12 | 0 | 1, 1, 2 | 6* | 0 |
+| 8 | 0, 0, 0 | 12 | 0 | 4, 2, 0 | 11 | 0 |
+| 12 | 1, 0, 0 | 12 | 0 | 1, 2, 2 | 11 | 0 |
+| 16 | 0, 5, 1 | 12 | 0 | 2, 5, 1 | 12 | 0 |
+| 24 | 7, 4, 5 | 12 | 1 | 5, 3, 2 | 12 | 0 |
+| 32 | 5, 7, 4 | 13 | 1 | 3, 4, 5 | 13 | 0 |
+
+- Misto = Pooter, Pooter, Gaper, Double Vis, repetindo. \* = saiu da sala.
+- Só Pooters: quase limpo até 12 (1 acerto em 9 rodadas); a partir de 24, acerto em toda rodada.
+
+### Vídeo (`MODE = "demo"`)
+`reflex`, `rings`, `storm-60` e `hell`, 10 s OFF e 10 s ON, semente 1, com legenda e sem overlay.
+Gravado com `ffmpeg` (`gdigrab`, só a janela do jogo). Arquivos em `docs/media/`.
+
+- Publicada a segunda tomada. Na primeira, o empurrão das balas jogava o player OFF pela porta (8 vezes em `reflex`) e a barra do chefe cobria a legenda; agora as portas fecham e o player começa perto do centro.
+- Acertos ON / OFF, tomada 1: `reflex` 3/29, `rings` 3/26, `storm-60` 5/10, `hell` 7/55. Tomada 2: 0/35, 3/34, 6/45, 12/48 (`storm-60` OFF ainda saiu da sala 2 vezes).
+
 ## Verificado vs. não verificado
 
 | Item | Status |
 |------|--------|
-| Lógica do planner (9 cenários) | Verificado por testes |
+| Lógica do planner (10 cenários) | Verificado por testes |
 | Sintaxe do `main.lua` | Verificado (`loadfile`) |
 | Constantes (enums) do `main.lua`, `IsShopItem`, `RenderScaledText` | Verificado contra os arquivos do jogo e outros mods (sessão 2) |
 | `GetGridCollisionAtPos`, `IsPositionInRoom` | Rodaram no jogo sem erro |
@@ -122,12 +169,6 @@ Acertos por rodada de 15 s:
 - Lua: `%LOCALAPPDATA%\Programs\Lua\bin\lua.exe` (winget `DEVCOM.Lua`), pode não estar no PATH.
 - Testes: `& "$env:LOCALAPPDATA\Programs\Lua\bin\lua.exe" tests/planner_test.lua`
 - Jogo: mod deve ser ligado via `mklink /J` na pasta `mods` (ver `docs/TESTING.md`).
-
-## Decisões pendentes (do usuário)
-
-- Licença (sugestão MIT)
-- Repo público ou privado
-- Autorizar push via `gh`
 
 ## Como retomar
 

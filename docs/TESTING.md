@@ -27,6 +27,22 @@ Comandos úteis no console (abre com `'`):
 | `debug 3` | Vida infinita (pra observar sem morrer) |
 | `spawn <id>` | Cria entidade (ex.: `spawn 14`) |
 
+### Autoteste
+
+Roda sozinho no jogo: `AUTOTEST = true` no `main.lua`, escolha o `MODE` no `selftest.lua` e inicie
+uma run que possa perder. Resultado: linhas `[AutoDodge] TEST` no `log.txt`. Volte `AUTOTEST` para `false` depois.
+
+| `MODE` | Testa |
+|--------|-------|
+| `basic` | Pooter, Gaper, Monstro |
+| `extra` | Vis, alçapão, item, buracos |
+| `lasers` | Inimigos de laser |
+| `extreme` | Grupos, chefes, outras velocidades, porta |
+| `impossible` | Balas disparadas pelo teste |
+| `limit` | 4 a 32 inimigos em volta do player |
+| `demo` | Sequência com legenda, para gravar vídeo |
+| `tune` | Compara ajustes do planner |
+
 ## 2. Teste de carregamento
 
 - [ ] Mod carrega sem erro no `log.txt`

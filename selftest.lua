@@ -42,13 +42,105 @@ local LASERS = {
     { name = "vis-fatty",      trace = true, spawns = { { EntityType.ENTITY_VIS_FATTY, 160 } } },
     { name = "brimstone-head", trace = true, spawns = { { EntityType.ENTITY_BRIMSTONE_HEAD, 160 } } },
 }
+-- Stress runs, {type, x offset, variant, y offset}. speed = MoveSpeed; door = start in front
+-- of an open door with the enemies on the room side.
+local CROSSFIRE = {
+    { 14, 200 }, { 14, -200 }, { 14, 200, 0, -180 }, { 14, -200, 0, -180 }, { 14, 100, 0, -200 }, { 14, -100, 0, -200 },
+}
+local EXTREME = {
+    { name = "crossfire",      spawns = CROSSFIRE },
+    { name = "crossfire-slow", spawns = CROSSFIRE, speed = 0.6 },
+    { name = "crossfire-fast", spawns = CROSSFIRE, speed = 2.0 },
+    { name = "horde", spawns = { { 10, 200 }, { 10, -200 }, { 10, 200, 0, -180 }, { 10, -200, 0, -180 }, { 10, 0, 0, -200 } } },
+    { name = "mixed-walk", walk = true, spawns = { { 14, 200, 0, -180 }, { 14, -200, 0, -180 }, { 10, 200 }, { 10, -200 },
+        { EntityType.ENTITY_VIS, 0, 1, -160 } } },
+    { name = "two-monstros",   spawns = { { 20, 180 }, { 20, -180 } } },
+    { name = "monstro2",       spawns = { { EntityType.ENTITY_MONSTRO2, 180 } } },
+    { name = "bloat",          spawns = { { EntityType.ENTITY_PEEP, 180, 1 } } },
+    { name = "duke",           spawns = { { EntityType.ENTITY_DUKE, 180 } } },
+    { name = "door", door = true, spawns = { { 14, 0 }, { 14, 60 }, { 14, -60 } } },
+}
+-- Bullet hell fired by the test itself. fire(g, frame) runs every update; see "gun" below.
+-- Every hit counts here: the invincibility after a hit is cancelled.
+local function reflex(g, f) -- aimed from 120 px at 12 px/update: about 0.3 s to impact, 5 per second
+    if f % 6 == 0 then
+        g.around(120, 12)
+    end
+end
+local function storm(perSecond)
+    return function(g)
+        g.debt = g.debt + perSecond / 30
+        while g.debt >= 1 do
+            g.debt = g.debt - 1
+            g.edge(6 + 4 * g.rand())
+        end
+    end
+end
+local function walls(g, f) -- full-width rows with one 90 px gap, about one per second
+    if f % 28 ~= 0 then
+        return
+    end
+    local left, right = g.tl.X + 10, g.br.X - 10
+    g.gap = math.max(left + 50, math.min(right - 50, (g.gap or g.player.Position.X) + (g.rand() - 0.5) * 240))
+    for x = left, right, 25 do
+        if math.abs(x - g.gap) > 45 then
+            g.shoot(Vector(x, g.tl.Y + 10), Vector(0, 8))
+        end
+    end
+end
+local function rings(g, f)
+    if f % 15 == 0 then
+        for i = 1, 20 do
+            local a = i * math.pi / 10 + f * 0.05
+            g.shoot(g.center, Vector(math.cos(a), math.sin(a)) * 7)
+        end
+    end
+end
+local stormLow = storm(15)
+local IMPOSSIBLE = {
+    { name = "reflex",   spawns = {}, fire = reflex },
+    { name = "walls",    spawns = {}, fire = walls },
+    { name = "rings",    spawns = {}, fire = function(g, f) rings(g, f) if f % 10 == 0 then g.around(160, 10) end end },
+    { name = "storm-15", spawns = {}, fire = stormLow },
+    { name = "storm-30", spawns = {}, fire = storm(30) },
+    { name = "storm-60", spawns = {}, fire = storm(60) },
+    { name = "hell", spawns = { { 20, 180 }, { 14, -200 }, { 14, 200, 0, -180 }, { EntityType.ENTITY_VIS, -200, 1, -180 } },
+        fire = function(g, f) reflex(g, f) stormLow(g) end },
+}
+-- Enemy ladder: the player starts in the middle, surrounded by more enemies at each level.
+local LIMIT = {}
+for _, kind in ipairs({
+    { name = "shooters", { 14, 0 } },
+    { name = "mixed", { 14, 0 }, { 14, 0 }, { 10, 0 }, { EntityType.ENTITY_VIS, 1 } },
+}) do
+    for _, n in ipairs({ 4, 8, 12, 16, 24, 32 }) do
+        local spawns = {}
+        for i = 1, n do
+            local a, e = i * 2 * math.pi / n, kind[(i - 1) % #kind + 1]
+            spawns[i] = { e[1], 220 * math.cos(a), e[2], 110 * math.sin(a) }
+        end
+        LIMIT[#LIMIT + 1] = { name = kind.name .. "-" .. n, spawns = spawns, center = true }
+    end
+end
+local DEATH_HITS = 6 -- three full hearts, half a heart per hit
+-- For recording a video: each one OFF, then ON, with a caption and no debug overlay.
+local DEMO = { "reflex", "rings", "storm-60", "hell" }
+local DEMO_FRAMES = 300
+local DEMO_DELAY = 240 -- updates before the first scenario: start the recorder, let Steam pop-ups go away
+local CREEP = {
+    [EffectVariant.CREEP_RED] = true, [EffectVariant.CREEP_GREEN] = true, [EffectVariant.CREEP_YELLOW] = true,
+    [EffectVariant.CREEP_WHITE] = true, [EffectVariant.CREEP_BLACK] = true,
+}
 local ITEM = CollectibleType.COLLECTIBLE_SAD_ONION
 local FLIGHT = CollectibleType.COLLECTIBLE_TRANSCENDENCE
 local SETUP_FRAME = 5 -- grid removal needs an update before new grid entities can spawn
 local TOUCH_RADIUS = 25
 
 -- "basic": SCENARIOS with the mod on and off. "extra": EXTRA, plus control runs with the
--- trapdoor/item avoidance off. "lasers": LASERS, like "basic" with repeats.
+-- trapdoor/item avoidance off. "lasers"/"extreme": LASERS/EXTREME, like "basic" with repeats.
+-- "impossible": IMPOSSIBLE, on and off in every repeat with the same random seed.
+-- "limit": LIMIT, like "extreme"; also logs when the first hit and the DEATH_HITS-th hit came.
+-- "demo": DEMO, always with seed 1, for recording.
 -- "tune": compares planner settings listed in TUNE.
 local MODE = "basic"
 local TUNE = {
@@ -74,6 +166,22 @@ local function buildJobs()
                 end
             end
         end
+    elseif MODE == "impossible" then
+        for rep = 1, EXTRA_REPS do
+            for _, s in ipairs(IMPOSSIBLE) do
+                jobs[#jobs + 1] = { s = s, on = true, seed = rep }
+                jobs[#jobs + 1] = { s = s, on = false, seed = rep }
+            end
+        end
+    elseif MODE == "demo" then
+        for _, name in ipairs(DEMO) do
+            for _, s in ipairs(IMPOSSIBLE) do
+                if s.name == name then
+                    jobs[#jobs + 1] = { s = s, on = false, seed = 1 }
+                    jobs[#jobs + 1] = { s = s, on = true, seed = 1 }
+                end
+            end
+        end
     elseif MODE == "tune" then
         for _ = 1, TUNE.reps do
             for _, v in ipairs(TUNE.variants) do
@@ -85,9 +193,13 @@ local function buildJobs()
             end
         end
     else
-        for rep = 1, MODE == "lasers" and EXTRA_REPS or 1 do
-            for _, s in ipairs(MODE == "lasers" and LASERS or SCENARIOS) do
+        local list = MODE == "lasers" and LASERS or MODE == "extreme" and EXTREME or MODE == "limit" and LIMIT or SCENARIOS
+        for rep = 1, list == SCENARIOS and 1 or EXTRA_REPS do
+            for _, s in ipairs(list) do
                 jobs[#jobs + 1] = { s = s, on = true }
+                if s.door then
+                    jobs[#jobs + 1] = { s = s, on = true, unguarded = true }
+                end
                 if rep == 1 then
                     jobs[#jobs + 1] = { s = s, on = false }
                 end
@@ -107,7 +219,7 @@ return function(ctx)
     local phase, frame, index = "wait", 0, 1
     local heading, sinceTurn, stalled, laps, lastPos = 1, 0, 0, 0, nil
     local sum, count = 0, 0
-    local home, stage, stats, touching, lastDir
+    local home, stage, stats, touching, lastDir, baseSpeed, gun
     local traced = {} -- last logged state per NPC
     local gridCells, target = {}, nil -- spawned grid cells; position the player must avoid
     local tracked, ratios = {}, {} -- real movement per update vs reported Velocity, by kind
@@ -182,7 +294,8 @@ return function(ctx)
         for _, e in ipairs(Isaac.GetRoomEntities()) do
             if e.Type == EntityType.ENTITY_PROJECTILE or e:ToNPC() then
                 e:Remove()
-            elseif e.Type == EntityType.ENTITY_PICKUP or e.Type == EntityType.ENTITY_LASER then
+            elseif e.Type == EntityType.ENTITY_PICKUP or e.Type == EntityType.ENTITY_LASER
+                or (e.Type == EntityType.ENTITY_EFFECT and CREEP[e.Variant]) then
                 e:Remove()
             end
         end
@@ -229,6 +342,46 @@ return function(ctx)
         end
     end
 
+    local function newGun(room, player, seed)
+        local g = { player = player, debt = 0, shots = 0, center = room:GetCenterPos(),
+            tl = room:GetTopLeftPos(), br = room:GetBottomRightPos() }
+        function g.rand() -- own generator, so ON and OFF get the same sequence
+            seed = (seed * 16807) % 2147483647
+            return seed / 2147483647
+        end
+        g.rand()
+        function g.shoot(pos, vel)
+            local e = Isaac.Spawn(EntityType.ENTITY_PROJECTILE, 0, 0, pos, vel, nil)
+            local p = e and e:ToProjectile()
+            if p then
+                p.FallingSpeed, p.FallingAccel = 0, -0.1 -- stay in the air until a wall
+                g.shots = g.shots + 1
+            end
+        end
+        function g.around(dist, speed)
+            for _ = 1, 10 do -- retry when the spot is outside the room
+                local a = g.rand() * 2 * math.pi
+                local dir = Vector(math.cos(a), math.sin(a))
+                local pos = player.Position + dir * dist
+                if room:IsPositionInRoom(pos, 0) then
+                    return g.shoot(pos, dir * -speed)
+                end
+            end
+        end
+        function g.edge(speed)
+            local w, h = g.br.X - g.tl.X - 20, g.br.Y - g.tl.Y - 20
+            local t, side = g.rand(), math.floor(g.rand() * 4)
+            local x = side == 0 and 0 or side == 1 and w or t * w
+            local y = side == 2 and 0 or side == 3 and h or t * h
+            local pos = g.tl + Vector(10 + x, 10 + y)
+            local to = g.tl + Vector(10 + g.rand() * w, 10 + g.rand() * h) - pos
+            if to:Length() > 1 and (pos - player.Position):Length() > 80 then -- never on top of the player
+                g.shoot(pos, to * (speed / to:Length()))
+            end
+        end
+        return g
+    end
+
     local function startScenario(room, player)
         local job = jobs[index]
         local s = job.s
@@ -241,20 +394,54 @@ return function(ctx)
         local center = room:GetCenterPos()
         player.Position = center + Vector(0, ROW_OFFSET)
         player.Velocity = Vector(0, 0)
-        for _, sp in ipairs(s.spawns) do
-            Isaac.Spawn(sp[1], sp[3] or 0, 0, center + Vector(sp[2], ROW_OFFSET), Vector(0, 0), nil)
+        player.MoveSpeed = s.speed or baseSpeed
+        local origin = center + Vector(0, ROW_OFFSET)
+        if s.center then
+            player.Position, origin = center, center
         end
-        ctx.setEnabled(job.on)
+        if MODE == "demo" then -- knockback must not push the player out of the room
+            player.Position = center + Vector(-60, 0) -- "rings" fires from the center
+            for slot = 0, DoorSlot.NUM_DOOR_SLOTS - 1 do
+                local door = room:GetDoor(slot)
+                if door then
+                    door:Close(true)
+                end
+            end
+        end
+        if s.door then
+            for slot = 0, DoorSlot.NUM_DOOR_SLOTS - 1 do
+                local door = room:GetDoor(slot)
+                if door then
+                    local inward = center - door.Position
+                    player.Position = door.Position + inward * (70 / inward:Length())
+                    origin = center
+                    log("DOOR slot=%d open=%s", slot, tostring(door:IsOpen()))
+                    break
+                end
+            end
+        end
+        for _, sp in ipairs(s.spawns) do
+            Isaac.Spawn(sp[1], sp[3] or 0, 0, origin + Vector(sp[2], sp[4] or 0), Vector(0, 0), nil)
+        end
+        gun = s.fire and newGun(room, player, job.seed)
+        ctx.setEnabled(job.on, MODE == "demo")
         T.intent, T.hits, frame, touching, lastDir = nil, 0, 0, false, nil
         heading, sinceTurn, stalled = 1, 0, 0
         stats = { touches = 0, dodge = 0, flips = 0, leftRoom = 0,
             fell = 0, near = 9999, inZone = 0, lasers = 0, segments = 0, forbidden = 0, overPit = 0,
-            pits = 0, strayed = 0 }
+            pits = 0, strayed = 0, threats = 0, began = Isaac.GetTime() }
     end
 
     local function measure(room, player)
         local touch = false
         local threats, segments, forbidden = ctx.collect(room)
+        if T.hits > 0 then
+            stats.firstHit = stats.firstHit or frame
+        end
+        if T.hits >= DEATH_HITS then
+            stats.death = stats.death or frame
+        end
+        stats.threats = math.max(stats.threats, #threats)
         stats.segments = math.max(stats.segments, #segments)
         stats.forbidden = math.max(stats.forbidden, #forbidden)
         local lasers = 0
@@ -310,6 +497,7 @@ return function(ctx)
                 Isaac.ExecuteCommand("debug 3") -- infinite HP
                 player.Position = room:GetCenterPos() + Vector(0, ROW_OFFSET)
                 ctx.setEnabled(false)
+                baseSpeed = player.MoveSpeed
                 phase, frame = "walk", 0
                 log("START movespeed=%.2f size=%.1f", player.MoveSpeed, player.Size)
             end
@@ -336,7 +524,12 @@ return function(ctx)
         end
 
         observe(player)
-        if phase == "walk" then
+        if phase == "walk" and MODE == "demo" then -- no speed measurement
+            if frame >= DEMO_DELAY then
+                phase = "scenario"
+                startScenario(room, player)
+            end
+        elseif phase == "walk" then
             local moved, turned = walk(player)
             if sinceTurn > WARMUP and stalled == 0 and moved > 0.2 then
                 sum, count = sum + moved, count + 1
@@ -361,8 +554,12 @@ return function(ctx)
             if frame == SETUP_FRAME then
                 setupExtras(room, player, s)
             end
+            if gun then
+                s.fire(gun, frame)
+                player:ResetDamageCooldown()
+            end
             measure(room, player)
-            if frame >= SCENARIO_FRAMES then
+            if frame >= (MODE == "demo" and DEMO_FRAMES or SCENARIO_FRAMES) then
                 local label = job.tune and string.format("%s[speed=%.1f,switch=%.1f]", s.name, job.tune[1], job.tune[2]) or s.name
                 log("RESULT %s mod=%s touches=%d hits=%d dodgeFrames=%d flips=%d leftRoom=%d",
                     label, job.on and "ON" or "OFF", stats.touches, T.hits, stats.dodge, stats.flips, stats.leftRoom)
@@ -372,6 +569,18 @@ return function(ctx)
                         stats.segments, stats.forbidden, stats.near, stats.inZone, stats.fell,
                         player:GetCollectibleNum(ITEM, true), stats.overPit, stats.pits, stats.strayed, tostring(player.CanFly))
                 end
+                if gun then
+                    log("SHOTS %s mod=%s seed=%d shots=%d hits=%d", s.name, job.on and "ON" or "OFF", job.seed, gun.shots, T.hits)
+                end
+                if MODE == "limit" then -- seconds, -1 = never
+                    log("LIMIT %s mod=%s enemies=%d hits=%d firstHit=%.1f death=%.1f leftRoom=%d", s.name, job.on and "ON" or "OFF",
+                        #s.spawns, T.hits, (stats.firstHit or -30) / 30, (stats.death or -30) / 30, stats.leftRoom)
+                end
+                if MODE == "extreme" or MODE == "limit" or gun then -- a run takes 15 s unless the game is lagging
+                    log("EXTREME %s mod=%s guard=%s hits=%d leftRoom=%d threats=%d segments=%d movespeed=%.2f seconds=%.1f",
+                        s.name, job.on and "ON" or "OFF", job.unguarded and "off" or "on", T.hits, stats.leftRoom,
+                        stats.threats, stats.segments, player.MoveSpeed, (Isaac.GetTime() - stats.began) / 1000)
+                end
                 index = index + 1
                 if jobs[index] then
                     startScenario(room, player)
@@ -380,6 +589,7 @@ return function(ctx)
                     resetExtras(room, player)
                     ctx.setGuard(true)
                     ctx.setEnabled(false)
+                    player.MoveSpeed = baseSpeed
                     T.intent, phase = nil, "done"
                     for kind, r in pairs(ratios) do
                         log("RATIO %s moved/velocity=%.2f n=%d", kind, r.sum / r.n, r.n)
@@ -389,6 +599,15 @@ return function(ctx)
             end
         end
         lastPos = Vector(player.Position.X, player.Position.Y)
+    end
+
+    function T.render()
+        if MODE == "demo" and phase == "scenario" then
+            local job = jobs[index]
+            local text = string.format("%s   AutoDodge %s   hits: %d", job.s.name, job.on and "ON" or "OFF", T.hits)
+            local r, g = job.on and 0.3 or 1, job.on and 1 or 0.3
+            Isaac.RenderText(text, Isaac.GetScreenWidth() / 2 - #text * 3, 28, r, g, 0.3, 1)
+        end
     end
 
     return T
